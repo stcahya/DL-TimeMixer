@@ -14,7 +14,7 @@ batch_size=16
 python -u run.py \
   --task_name long_term_forecast \
   --is_training 1 \
-  --root_path  ./dataset/ETT-small/\
+  --root_path ./dataset/ETT-small/ \
   --data_path ETTm1.csv \
   --model_id ETTm1_$seq_len'_'96 \
   --model $model_name \
@@ -26,8 +26,10 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp' \
+  --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
+  --train_epochs 30 \
+  --patience 5 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -35,7 +37,6 @@ python -u run.py \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
   --down_sampling_window $down_sampling_window
-
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -52,8 +53,10 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp' \
+  --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
+  --train_epochs 30 \
+  --patience 5 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -61,7 +64,6 @@ python -u run.py \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
   --down_sampling_window $down_sampling_window
-
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -78,8 +80,10 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp' \
+  --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
+  --train_epochs 30 \
+  --patience 5 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -87,7 +91,6 @@ python -u run.py \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
   --down_sampling_window $down_sampling_window
-
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -104,8 +107,10 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp' \
+  --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
+  --train_epochs 30 \
+  --patience 5 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \

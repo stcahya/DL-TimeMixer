@@ -5,6 +5,7 @@ from layers.Autoformer_EncDec import series_decomp
 from layers.Embed import DataEmbedding_wo_pos
 from layers.StandardNorm import Normalize
 
+
 class DFT_series_decomp(nn.Module):
     """
     Series decomposition block
@@ -27,7 +28,7 @@ class DFT_series_decomp(nn.Module):
 
 class MultiScaleSeasonMixing(nn.Module):
     """
-    Bottom-up mixing season pattern
+    Bottom-up mixing season pattern (Default MLP)
     """
 
     def __init__(self, configs):
@@ -45,15 +46,12 @@ class MultiScaleSeasonMixing(nn.Module):
                         configs.seq_len // (configs.down_sampling_window ** (i + 1)),
                         configs.seq_len // (configs.down_sampling_window ** (i + 1)),
                     ),
-
                 )
                 for i in range(configs.down_sampling_layers)
             ]
         )
 
     def forward(self, season_list):
-
-        # mixing high->low
         out_high = season_list[0]
         out_low = season_list[1]
         out_season_list = [out_high.permute(0, 2, 1)]
@@ -71,7 +69,7 @@ class MultiScaleSeasonMixing(nn.Module):
 
 class MultiScaleTrendMixing(nn.Module):
     """
-    Top-down mixing trend pattern
+    Top-down mixing trend pattern (Default MLP)
     """
 
     def __init__(self, configs):
@@ -91,11 +89,10 @@ class MultiScaleTrendMixing(nn.Module):
                     ),
                 )
                 for i in reversed(range(configs.down_sampling_layers))
-            ])
+            ]
+        )
 
     def forward(self, trend_list):
-
-        # mixing low->high
         trend_list_reverse = trend_list.copy()
         trend_list_reverse.reverse()
         out_low = trend_list_reverse[0]
@@ -142,7 +139,7 @@ class PastDecomposableMixing(nn.Module):
         # Mixing season
         self.mixing_multi_scale_season = MultiScaleSeasonMixing(configs)
 
-        # Mxing trend
+        # Mixing trend
         self.mixing_multi_scale_trend = MultiScaleTrendMixing(configs)
 
         self.out_cross_layer = nn.Sequential(
@@ -227,6 +224,9 @@ class Model(nn.Module):
                     for i in range(configs.down_sampling_layers + 1)
                 ]
             )
+
+            # Learnable weights untuk FMM (Future Multipredictor Mixing)
+            self.fmm_weights = nn.Parameter(torch.ones(configs.down_sampling_layers + 1))
 
             if self.channel_independence == 1:
                 self.projection_layer = nn.Linear(
@@ -378,7 +378,9 @@ class Model(nn.Module):
         # Future Multipredictor Mixing as decoder for future
         dec_out_list = self.future_multi_mixing(B, enc_out_list, x_list)
 
-        dec_out = torch.stack(dec_out_list, dim=-1).sum(-1)
+        # Weighted sum berdasarkan bobot skala yang dipelajari (FMM baru)
+        weights = F.softmax(self.fmm_weights, dim=0)
+        dec_out = (torch.stack(dec_out_list, dim=-1) * weights).sum(-1)
         dec_out = self.normalize_layers[0](dec_out, 'denorm')
         return dec_out
 
@@ -410,26 +412,20 @@ class Model(nn.Module):
         x_enc, _ = self.__multi_scale_process_inputs(x_enc, None)
         x_list = x_enc
 
-        # embedding
         enc_out_list = []
         for x in x_list:
-            enc_out = self.enc_embedding(x, None)  # [B,T,C]
+            enc_out = self.enc_embedding(x, None)
             enc_out_list.append(enc_out)
 
-        # MultiScale-CrissCrossAttention  as encoder for past
         for i in range(self.layer):
             enc_out_list = self.pdm_blocks[i](enc_out_list)
 
         enc_out = enc_out_list[0]
-        # Output
-        # the output transformer encoder/decoder embeddings don't include non-linearity
         output = self.act(enc_out)
         output = self.dropout(output)
-        # zero-out padding embeddings
         output = output * x_mark_enc.unsqueeze(-1)
-        # (batch_size, seq_length * d_model)
         output = output.reshape(output.shape[0], -1)
-        output = self.projection(output)  # (batch_size, num_classes)
+        output = self.projection(output)
         return output
 
     def anomaly_detection(self, x_enc):
@@ -437,27 +433,23 @@ class Model(nn.Module):
         x_enc, _ = self.__multi_scale_process_inputs(x_enc, None)
 
         x_list = []
-
-        for i, x in zip(range(len(x_enc)), x_enc, ):
+        for i, x in zip(range(len(x_enc)), x_enc):
             B, T, N = x.size()
             x = self.normalize_layers[i](x, 'norm')
             if self.channel_independence == 1:
                 x = x.permute(0, 2, 1).contiguous().reshape(B * N, T, 1)
             x_list.append(x)
 
-        # embedding
         enc_out_list = []
         for x in x_list:
-            enc_out = self.enc_embedding(x, None)  # [B,T,C]
+            enc_out = self.enc_embedding(x, None)
             enc_out_list.append(enc_out)
 
-        # MultiScale-CrissCrossAttention  as encoder for past
         for i in range(self.layer):
             enc_out_list = self.pdm_blocks[i](enc_out_list)
 
         dec_out = self.projection_layer(enc_out_list[0])
         dec_out = dec_out.reshape(B, self.configs.c_out, -1).permute(0, 2, 1).contiguous()
-
         dec_out = self.normalize_layers[0](dec_out, 'denorm')
         return dec_out
 
@@ -485,29 +477,25 @@ class Model(nn.Module):
                 x_mark = x_mark.repeat(N, 1, 1)
                 x_mark_list.append(x_mark)
         else:
-            for i, x in zip(range(len(x_enc)), x_enc, ):
+            for i, x in zip(range(len(x_enc)), x_enc):
                 B, T, N = x.size()
                 if self.channel_independence == 1:
                     x = x.permute(0, 2, 1).contiguous().reshape(B * N, T, 1)
                 x_list.append(x)
 
-        # embedding
         enc_out_list = []
         for x in x_list:
-            enc_out = self.enc_embedding(x, None)  # [B,T,C]
+            enc_out = self.enc_embedding(x, None)
             enc_out_list.append(enc_out)
 
-        # MultiScale-CrissCrossAttention  as encoder for past
         for i in range(self.layer):
             enc_out_list = self.pdm_blocks[i](enc_out_list)
 
         dec_out = self.projection_layer(enc_out_list[0])
         dec_out = dec_out.reshape(B, self.configs.c_out, -1).permute(0, 2, 1).contiguous()
 
-        dec_out = dec_out * \
-                  (stdev[:, 0, :].unsqueeze(1).repeat(1, self.seq_len, 1))
-        dec_out = dec_out + \
-                  (means[:, 0, :].unsqueeze(1).repeat(1, self.seq_len, 1))
+        dec_out = dec_out * (stdev[:, 0, :].unsqueeze(1).repeat(1, self.seq_len, 1))
+        dec_out = dec_out + (means[:, 0, :].unsqueeze(1).repeat(1, self.seq_len, 1))
         return dec_out
 
     def forward(self, x_enc, x_mark_enc, x_dec, x_mark_dec, mask=None):
@@ -516,12 +504,12 @@ class Model(nn.Module):
             return dec_out
         if self.task_name == 'imputation':
             dec_out = self.imputation(x_enc, x_mark_enc, mask)
-            return dec_out  # [B, L, D]
+            return dec_out
         if self.task_name == 'anomaly_detection':
             dec_out = self.anomaly_detection(x_enc)
-            return dec_out  # [B, L, D]
+            return dec_out
         if self.task_name == 'classification':
             dec_out = self.classification(x_enc, x_mark_enc)
-            return dec_out  # [B, N]
+            return dec_out
         else:
             raise ValueError('Other tasks implemented yet')

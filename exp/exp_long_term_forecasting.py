@@ -15,6 +15,18 @@ import numpy as np
 warnings.filterwarnings('ignore')
 
 
+class TemporalWeightedLoss(nn.Module):
+    def __init__(self, pred_len):
+        super().__init__()
+        # Bobot meningkat secara linear dari 0.5 hingga 1.5 untuk horizon yang lebih jauh
+        weights = torch.linspace(0.5, 1.5, pred_len).view(1, pred_len, 1)
+        self.register_buffer('weights', weights)
+
+    def forward(self, pred, true):
+        loss = (pred - true) ** 2
+        return (loss * self.weights.to(pred.device)).mean()
+
+
 class Exp_Long_Term_Forecast(Exp_Basic):
     def __init__(self, args):
         super(Exp_Long_Term_Forecast, self).__init__(args)
@@ -38,7 +50,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         if self.args.data == 'PEMS':
             criterion = nn.L1Loss()
         else:
-            criterion = nn.MSELoss()
+            criterion = TemporalWeightedLoss(self.args.pred_len)
         return criterion
 
     def vali(self, vali_data, vali_loader, criterion):
