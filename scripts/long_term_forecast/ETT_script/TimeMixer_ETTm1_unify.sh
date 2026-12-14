@@ -9,7 +9,7 @@ down_sampling_window=2
 learning_rate=0.01
 d_model=16
 d_ff=32
-batch_size=16
+batch_size=128
 
 python -u run.py \
   --task_name long_term_forecast \
