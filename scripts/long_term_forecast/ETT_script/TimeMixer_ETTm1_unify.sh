@@ -9,7 +9,7 @@ down_sampling_window=2
 learning_rate=0.01
 d_model=16
 d_ff=32
-batch_size=16
+batch_size=128
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -28,8 +28,8 @@ python -u run.py \
   --c_out 7 \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
-  --train_epochs 30 \
-  --patience 15 \
+  --train_epochs 10 \
+  --patience 10 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -55,8 +55,8 @@ python -u run.py \
   --c_out 7 \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
-  --train_epochs 30 \
-  --patience 15 \
+  --train_epochs 10 \
+  --patience 10 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -82,8 +82,8 @@ python -u run.py \
   --c_out 7 \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
-  --train_epochs 30 \
-  --patience 15 \
+  --train_epochs 10 \
+  --patience 10 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -109,8 +109,8 @@ python -u run.py \
   --c_out 7 \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
-  --train_epochs 30 \
-  --patience 15 \
+  --train_epochs 10 \
+  --patience 10 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
