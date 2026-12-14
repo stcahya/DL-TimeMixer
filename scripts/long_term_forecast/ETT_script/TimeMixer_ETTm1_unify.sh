@@ -1,4 +1,5 @@
 # %load scripts/long_term_forecast/ETT_script/TimeMixer_ETTm1_unify.sh
+# %load scripts/long_term_forecast/ETT_script/TimeMixer_ETTm1_unify.sh
 export CUDA_VISIBLE_DEVICES=0
 
 model_name=TimeMixer
@@ -35,9 +36,9 @@ python -u run.py \
   --learning_rate $learning_rate \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
-  --down_sampling_window $down_sampling_window
-  --loss UP
-  --up_lambda 0.5
+  --down_sampling_window $down_sampling_window \
+  --loss UP \
+  --up_lambda 0.5 \
   --up_window 24
 
 python -u run.py \
@@ -63,9 +64,9 @@ python -u run.py \
   --learning_rate $learning_rate \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
-  --down_sampling_window $down_sampling_window
-  --loss UP
-  --up_lambda 0.5
+  --down_sampling_window $down_sampling_window \
+  --loss UP \
+  --up_lambda 0.5 \
   --up_window 24
 
 
@@ -92,9 +93,9 @@ python -u run.py \
   --learning_rate $learning_rate \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
-  --down_sampling_window $down_sampling_window
-  --loss UP
-  --up_lambda 0.5
+  --down_sampling_window $down_sampling_window \
+  --loss UP \
+  --up_lambda 0.5 \
   --up_window 24
 
 
@@ -121,7 +122,7 @@ python -u run.py \
   --learning_rate $learning_rate \
   --down_sampling_layers $down_sampling_layers \
   --down_sampling_method avg \
-  --down_sampling_window $down_sampling_window
-  --loss UP
-  --up_lambda 0.5
+  --down_sampling_window $down_sampling_window \
+  --loss UP \
+  --up_lambda 0.5 \
   --up_window 24
