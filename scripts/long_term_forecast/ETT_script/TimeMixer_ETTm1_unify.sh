@@ -29,7 +29,7 @@ python -u run.py \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
   --train_epochs 30 \
-  --patience 5 \
+  --patience 15 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -56,7 +56,7 @@ python -u run.py \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
   --train_epochs 30 \
-  --patience 5 \
+  --patience 15 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -83,7 +83,7 @@ python -u run.py \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
   --train_epochs 30 \
-  --patience 5 \
+  --patience 15 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -110,7 +110,7 @@ python -u run.py \
   --des 'Exp_FMM_TemporalWeight' \
   --itr 1 \
   --train_epochs 30 \
-  --patience 5 \
+  --patience 15 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
