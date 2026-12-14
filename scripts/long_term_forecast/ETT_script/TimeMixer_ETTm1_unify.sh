@@ -26,7 +26,7 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp_FMM_TemporalWeight' \
+  --des 'Exp_FMM_Softmax' \
   --itr 1 \
   --train_epochs 10 \
   --patience 10 \
@@ -53,7 +53,7 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp_FMM_TemporalWeight' \
+  --des 'Exp_FMM_Softmax' \
   --itr 1 \
   --train_epochs 10 \
   --patience 10 \
@@ -80,7 +80,7 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp_FMM_TemporalWeight' \
+  --des 'Exp_FMM_Softmax' \
   --itr 1 \
   --train_epochs 10 \
   --patience 10 \
@@ -107,7 +107,7 @@ python -u run.py \
   --e_layers $e_layers \
   --enc_in 7 \
   --c_out 7 \
-  --des 'Exp_FMM_TemporalWeight' \
+  --des 'Exp_FMM_Softmax' \
   --itr 1 \
   --train_epochs 10 \
   --patience 10 \
