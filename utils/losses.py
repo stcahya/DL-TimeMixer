@@ -17,7 +17,7 @@
 Loss functions for Pytorch.
 """
 
-import torch as t
+import torch
 import torch.nn as nn
 import torch.nn.functional as F
 import numpy as np
@@ -39,8 +39,8 @@ class mape_loss(nn.Module):
     def __init__(self):
         super(mape_loss, self).__init__()
 
-    def forward(self, insample: t.Tensor, freq: int,
-                forecast: t.Tensor, target: t.Tensor, mask: t.Tensor) -> t.float:
+    def forward(self, insample: torch.Tensor, freq: int,
+                forecast: torch.Tensor, target: torch.Tensor, mask: torch.Tensor) -> torch.float:
         """
         MAPE loss as defined in: https://en.wikipedia.org/wiki/Mean_absolute_percentage_error
 
@@ -50,15 +50,15 @@ class mape_loss(nn.Module):
         :return: Loss value
         """
         weights = divide_no_nan(mask, target)
-        return t.mean(t.abs((forecast - target) * weights))
+        return torch.mean(torch.abs((forecast - target) * weights))
 
 
 class smape_loss(nn.Module):
     def __init__(self):
         super(smape_loss, self).__init__()
 
-    def forward(self, insample: t.Tensor, freq: int,
-                forecast: t.Tensor, target: t.Tensor, mask: t.Tensor) -> t.float:
+    def forward(self, insample: torch.Tensor, freq: int,
+                forecast: torch.Tensor, target: torch.Tensor, mask: torch.Tensor) -> torch.float:
         """
         sMAPE loss as defined in https://robjhyndman.com/hyndsight/smape/ (Makridakis 1993)
 
@@ -67,16 +67,16 @@ class smape_loss(nn.Module):
         :param mask: 0/1 mask. Shape: batch, time
         :return: Loss value
         """
-        return 200 * t.mean(divide_no_nan(t.abs(forecast - target),
-                                          t.abs(forecast.data) + t.abs(target.data)) * mask)
+        return 200 * torch.mean(divide_no_nan(t.abs(forecast - target),
+                                          torch.abs(forecast.data) + torch.abs(target.data)) * mask)
 
 
 class mase_loss(nn.Module):
     def __init__(self):
         super(mase_loss, self).__init__()
 
-    def forward(self, insample: t.Tensor, freq: int,
-                forecast: t.Tensor, target: t.Tensor, mask: t.Tensor) -> t.float:
+    def forward(self, insample: torch.Tensor, freq: int,
+                forecast: torch.Tensor, target: torch.Tensor, mask: torch.Tensor) -> torch.float:
         """
         MASE loss as defined in "Scaled Errors" https://robjhyndman.com/papers/mase.pdf
 
@@ -87,9 +87,9 @@ class mase_loss(nn.Module):
         :param mask: 0/1 mask. Shape: batch, time_o
         :return: Loss value
         """
-        masep = t.mean(t.abs(insample[:, freq:] - insample[:, :-freq]), dim=1)
+        masep = torch.mean(t.abs(insample[:, freq:] - insample[:, :-freq]), dim=1)
         masked_masep_inv = divide_no_nan(mask, masep[:, None])
-        return t.mean(t.abs(target - forecast) * masked_masep_inv)
+        return torch.mean(t.abs(target - forecast) * masked_masep_inv)
 
 # Ekperimen UP Loss
 class UPLoss(nn.Module):
@@ -112,14 +112,14 @@ class UPLoss(nn.Module):
         self.normalize_weights = normalize_weights
         self.eps = eps
 
-    def _compute_temporal_weights(self, pred_len: int, device: t.device, dtype: t.dtype) -> t.Tensor:
+    def _compute_temporal_weights(self, pred_len: int, device: torch.device, dtype: torch.dtype) -> torch.Tensor:
         # Langkah waktu t = 0, 1, ..., H - 1
         t = torch.arange(pred_len, device=device, dtype=dtype)
         # Bobot mengecil secara eksponensial untuk prediksi jangka panjang
-        w_temp = t.exp(-self.lambda_val * (t / max(pred_len, 1)))
+        w_temp = torch.exp(-self.lambda_val * (t / max(pred_len, 1)))
         return w_temp.view(1, pred_len, 1)  # Shape: (1, H, 1)
 
-    def _compute_complexity_weights(self, target: t.Tensor) -> t.Tensor:
+    def _compute_complexity_weights(self, target: torch.Tensor) -> torch.Tensor:
         """
         Menghitung Complexity Weight berbasis Spectral Entropy pada local window.
         target: (B, H, C)
@@ -141,8 +141,8 @@ class UPLoss(nn.Module):
         windows = windows - windows.mean(dim=-1, keepdim=True)
 
         # Hitung FFT real dan Power Spectral Density (PSD)
-        fft_vals = t.fft.rfft(windows, dim=-1)  # Shape: (B, H, C, K), K = W // 2 + 1
-        psd = t.abs(fft_vals) ** 2
+        fft_vals = torch.fft.rfft(windows, dim=-1)  # Shape: (B, H, C, K), K = W // 2 + 1
+        psd = torch.abs(fft_vals) ** 2
 
         # Normalisasi PSD menjadi distribusi probabilitas
         psd_sum = psd.sum(dim=-1, keepdim=True)
@@ -150,16 +150,16 @@ class UPLoss(nn.Module):
 
         # Spectral Entropy ternormalisasi ke rentang [0, 1]
         num_freqs = prob.shape[-1]
-        entropy = -t.sum(prob * t.log(prob + self.eps), dim=-1) / math.log(max(num_freqs, 2))
+        entropy = -t.sum(prob * torch.log(prob + self.eps), dim=-1) / math.log(max(num_freqs, 2))
 
         # Jika sinyal lokal datar (psd_sum == 0), entropi = 0 (prediktabilitas penuh)
-        entropy = t.where(psd_sum.squeeze(-1) > self.eps, entropy, t.zeros_like(entropy))
+        entropy = torch.where(psd_sum.squeeze(-1) > self.eps, entropy, torch.zeros_like(entropy))
 
         # Kompleksitas tinggi -> bobot rendah
-        w_comp = t.clamp(1.0 - entropy, min=0.0, max=1.0)
+        w_comp = torch.clamp(1.0 - entropy, min=0.0, max=1.0)
         return w_comp  # Shape: (B, H, C)
 
-    def forward(self, pred: t.Tensor, true: t.Tensor) -> t.Tensor:
+    def forward(self, pred: torch.Tensor, true: torch.Tensor) -> torch.Tensor:
         """
         pred: (B, H, C)
         true: (B, H, C)
@@ -167,7 +167,7 @@ class UPLoss(nn.Module):
         B, H, C = true.shape
 
         # Bobot dihitung dari ground truth tanpa gradien
-        with t.no_grad():
+        with torch.no_grad():
             w_temp = self._compute_temporal_weights(H, true.device, true.dtype)
             w_comp = self._compute_complexity_weights(true)
 
@@ -180,4 +180,4 @@ class UPLoss(nn.Module):
                 weights = weights / (weights.mean() + self.eps)
 
         sq_error = (pred - true) ** 2
-        return t.mean(weights * sq_error)
+        return torch.mean(weights * sq_error)
