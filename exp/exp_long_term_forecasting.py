@@ -1,9 +1,11 @@
+# %load exp/exp_long_term_forecasting.py
 from torch.optim import lr_scheduler
 
 from data_provider.data_factory import data_provider
 from exp.exp_basic import Exp_Basic
 from utils.tools import EarlyStopping, adjust_learning_rate, visual, save_to_csv, visual_weights
 from utils.metrics import metric
+from utils.losses import UPLoss
 import torch
 import torch.nn as nn
 from torch import optim
@@ -34,9 +36,21 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         model_optim = optim.Adam(self.model.parameters(), lr=self.args.learning_rate)
         return model_optim
 
-    def _select_criterion(self):
+'''    def _select_criterion(self):
         if self.args.data == 'PEMS':
             criterion = nn.L1Loss()
+        else:
+            criterion = nn.MSELoss()
+        return criterion
+'''
+    
+    # Eksperimen UP Loss:
+    def _select_criterion(self):
+        if self.args.data == 'UP':
+            criterion = nn.UPLoss(
+                lambda_val=getattr(self.args, 'up_lambda', 0.5),
+                local_window=getattr(self.args, 'up_window', 24),
+            )
         else:
             criterion = nn.MSELoss()
         return criterion

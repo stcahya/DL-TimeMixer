@@ -1,3 +1,4 @@
+# %load run.py
 import argparse
 import torch
 
@@ -89,7 +90,13 @@ parser.add_argument('--batch_size', type=int, default=16, help='batch size of tr
 parser.add_argument('--patience', type=int, default=15, help='early stopping patience')
 parser.add_argument('--learning_rate', type=float, default=0.001, help='optimizer learning rate')
 parser.add_argument('--des', type=str, default='test', help='exp description')
-parser.add_argument('--loss', type=str, default='MSE', help='loss function')
+#parser.add_argument('--loss', type=str, default='MSE', help='loss function')
+
+# Eksperimen UP Loss:
+parser.add_argument('--loss', type=str, default='UP', help='loss function: MSE or UP')
+parser.add_argument('--up_lambda', type=float, default=0.5, help='lambda parameter for UP Loss')
+parser.add_argument('--up_window', type=int, default=24, help='local window size for Spectral Entropy in UP Loss')
+
 parser.add_argument('--drop_last', type=bool, default=True, help='drop last')
 parser.add_argument('--lradj', type=str, default='TST', help='adjust learning rate')
 parser.add_argument('--pct_start', type=float, default=0.2, help='pct_start')
