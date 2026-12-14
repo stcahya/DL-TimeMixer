@@ -150,7 +150,7 @@ class UPLoss(nn.Module):
 
         # Spectral Entropy ternormalisasi ke rentang [0, 1]
         num_freqs = prob.shape[-1]
-        entropy = -t.sum(prob * torch.log(prob + self.eps), dim=-1) / math.log(max(num_freqs, 2))
+        entropy = -torch.sum(prob * torch.log(prob + self.eps), dim=-1) / math.log(max(num_freqs, 2))
 
         # Jika sinyal lokal datar (psd_sum == 0), entropi = 0 (prediktabilitas penuh)
         entropy = torch.where(psd_sum.squeeze(-1) > self.eps, entropy, torch.zeros_like(entropy))
