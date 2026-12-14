@@ -50,7 +50,7 @@ class Exp_Long_Term_Forecast(Exp_Basic):
         if self.args.data == 'PEMS':
             criterion = nn.L1Loss()
         else:
-            criterion = TemporalWeightedLoss(self.args.pred_len)
+            criterion = nn.MSELoss()
         return criterion
 
     def vali(self, vali_data, vali_loader, criterion):
