@@ -114,7 +114,7 @@ class UPLoss(nn.Module):
 
     def _compute_temporal_weights(self, pred_len: int, device: t.device, dtype: t.dtype) -> t.Tensor:
         # Langkah waktu t = 0, 1, ..., H - 1
-        t = t.arange(pred_len, device=device, dtype=dtype)
+        t = torch.arange(pred_len, device=device, dtype=dtype)
         # Bobot mengecil secara eksponensial untuk prediksi jangka panjang
         w_temp = t.exp(-self.lambda_val * (t / max(pred_len, 1)))
         return w_temp.view(1, pred_len, 1)  # Shape: (1, H, 1)
