@@ -1,5 +1,6 @@
 # %load scripts/long_term_forecast/ETT_script/TimeMixer_ETTm1_unify.sh
 # %load scripts/long_term_forecast/ETT_script/TimeMixer_ETTm1_unify.sh
+# %load scripts/long_term_forecast/ETT_script/TimeMixer_ETTm1_unify.sh
 export CUDA_VISIBLE_DEVICES=0
 
 model_name=TimeMixer
@@ -11,7 +12,8 @@ down_sampling_window=2
 learning_rate=0.01
 d_model=16
 d_ff=32
-batch_size=16
+#batch_size=16
+batch_size=128 # config. unified hyperparameter from table 7 in paper
 
 python -u run.py \
   --task_name long_term_forecast \
@@ -29,7 +31,7 @@ python -u run.py \
   --enc_in 7 \
   --c_out 7 \
   --des 'Exp' \
-  --itr 1 \
+  --itr 3 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -57,7 +59,7 @@ python -u run.py \
   --enc_in 7 \
   --c_out 7 \
   --des 'Exp' \
-  --itr 1 \
+  --itr 3 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -86,7 +88,7 @@ python -u run.py \
   --enc_in 7 \
   --c_out 7 \
   --des 'Exp' \
-  --itr 1 \
+  --itr 3 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
@@ -115,7 +117,7 @@ python -u run.py \
   --enc_in 7 \
   --c_out 7 \
   --des 'Exp' \
-  --itr 1 \
+  --itr 3 \
   --d_model $d_model \
   --d_ff $d_ff \
   --batch_size $batch_size \
