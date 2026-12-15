@@ -1,7 +1,8 @@
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from layers.Autoformer_EncDec import series_decomp
+# [Original] from layers.Autoformer_EncDec import series_decomp
+from layers.Autoformer_EncDec import series_decomp, moving_avg
 from layers.Embed import DataEmbedding_wo_pos
 from layers.StandardNorm import Normalize
 
@@ -23,6 +24,47 @@ class DFT_series_decomp(nn.Module):
         x_season = torch.fft.irfft(xf)
         x_trend = x - x_season
         return x_season, x_trend
+
+
+class ScaleAwareMaskedMultiKernelDecomp(nn.Module):
+    """
+    Scale-specific learnable kernel weighting for multi-kernel series decomposition.
+    Uses masking (k < scale_len) as an experimental design hypothesis to reduce edge-padding
+    dominance on shorter coarse scales, with temperature-scaled Softmax.
+    """
+
+    def __init__(self, scale_lengths, kernel_sizes=(5, 13, 25, 49), temperature=0.5):
+        super(ScaleAwareMaskedMultiKernelDecomp, self).__init__()
+        self.scale_lengths = list(scale_lengths)
+        self.kernel_sizes = list(kernel_sizes)
+        self.temperature = temperature
+        self.kernels = nn.ModuleList([moving_avg(k, stride=1) for k in self.kernel_sizes])
+        self.scale_logits = nn.Parameter(torch.zeros(len(self.scale_lengths), len(self.kernel_sizes)))
+
+        valid_mask = torch.zeros(len(self.scale_lengths), len(self.kernel_sizes), dtype=torch.bool)
+        for s_idx, s_len in enumerate(self.scale_lengths):
+            for k_idx, k in enumerate(self.kernel_sizes):
+                if k < s_len:
+                    valid_mask[s_idx, k_idx] = True
+            if not valid_mask[s_idx].any():
+                valid_mask[s_idx, 0] = True
+        self.register_buffer('valid_mask', valid_mask)
+
+    def _masked_weights(self, scale_idx):
+        logits = self.scale_logits[scale_idx] / self.temperature
+        masked_logits = logits.masked_fill(~self.valid_mask[scale_idx], float('-inf'))
+        return torch.softmax(masked_logits, dim=0)
+
+    def forward(self, x, scale_idx):
+        weights = self._masked_weights(scale_idx)
+        trends = torch.stack([ma(x) for ma in self.kernels], dim=-1)
+        trend = torch.sum(trends * weights, dim=-1)
+        season = x - trend
+        return season, trend
+
+    @torch.no_grad()
+    def get_weights(self):
+        return torch.stack([self._masked_weights(i) for i in range(len(self.scale_lengths))], dim=0).cpu().numpy()
 
 
 class MultiScaleSeasonMixing(nn.Module):
@@ -125,10 +167,23 @@ class PastDecomposableMixing(nn.Module):
         self.dropout = nn.Dropout(configs.dropout)
         self.channel_independence = configs.channel_independence
 
+        self.decomp_method = configs.decomp_method
         if configs.decomp_method == 'moving_avg':
             self.decompsition = series_decomp(configs.moving_avg)
         elif configs.decomp_method == "dft_decomp":
             self.decompsition = DFT_series_decomp(configs.top_k)
+        elif configs.decomp_method == 'scale_aware_masked_mk':
+            scale_lengths = [
+                configs.seq_len // (configs.down_sampling_window ** i)
+                for i in range(configs.down_sampling_layers + 1)
+            ]
+            mk_kernels = getattr(configs, 'mk_kernels', [5, 13, 25, 49])
+            mk_temp = getattr(configs, 'mk_temp', 0.5)
+            self.decompsition = ScaleAwareMaskedMultiKernelDecomp(
+                scale_lengths=scale_lengths,
+                kernel_sizes=mk_kernels,
+                temperature=mk_temp,
+            )
         else:
             raise ValueError('decompsition is error')
 
@@ -160,8 +215,14 @@ class PastDecomposableMixing(nn.Module):
         # Decompose to obtain the season and trend
         season_list = []
         trend_list = []
-        for x in x_list:
-            season, trend = self.decompsition(x)
+        # [Original]
+        # for x in x_list:
+        #     season, trend = self.decompsition(x)
+        for scale_idx, x in enumerate(x_list):
+            if self.decomp_method == 'scale_aware_masked_mk':
+                season, trend = self.decompsition(x, scale_idx)
+            else:
+                season, trend = self.decompsition(x)
             if self.channel_independence == 0:
                 season = self.cross_layer(season)
                 trend = self.cross_layer(trend)

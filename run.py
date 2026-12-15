@@ -65,8 +65,15 @@ parser.add_argument('--activation', type=str, default='gelu', help='activation')
 parser.add_argument('--output_attention', action='store_true', help='whether to output attention in ecoder')
 parser.add_argument('--channel_independence', type=int, default=1,
                     help='0: channel dependence 1: channel independence for FreTS model')
+# [Original]
+# parser.add_argument('--decomp_method', type=str, default='moving_avg',
+#                     help='method of series decompsition, only support moving_avg or dft_decomp')
 parser.add_argument('--decomp_method', type=str, default='moving_avg',
-                    help='method of series decompsition, only support moving_avg or dft_decomp')
+                    help='method of series decompsition, support moving_avg, dft_decomp, or scale_aware_masked_mk')
+parser.add_argument('--mk_kernels', type=int, nargs='+', default=[5, 13, 25, 49],
+                    help='candidate kernel sizes for scale_aware_masked_mk')
+parser.add_argument('--mk_temp', type=float, default=0.5,
+                    help='softmax temperature for scale_aware_masked_mk')
 parser.add_argument('--use_norm', type=int, default=1, help='whether to use normalize; True 1 False 0')
 parser.add_argument('--down_sampling_layers', type=int, default=0, help='num of down sampling layers')
 parser.add_argument('--down_sampling_window', type=int, default=1, help='down sampling window size')
